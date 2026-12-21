@@ -4,9 +4,7 @@
         "zosmf": {
             "type": "zosmf",
             "properties": {
-                "port": 10443,
-                "user": "ELIEL",
-                "password": "emunah25"
+                "port": 10443
             },
             "secure": []
         },
@@ -39,19 +37,13 @@
         "project_base": {
             "type": "base",
             "properties": {
-                "host": "192.168.100.150",
+                "host": "<HOST-ZOS>",
                 "rejectUnauthorized": false
             },
             "secure": [
                 "user",
                 "password"
             ]
-        },
-        "base": {
-            "properties": {
-                "host": "192.168.100.150",
-                "port": 10443
-            }
         }
     },
     "defaults": {
@@ -61,8 +53,5 @@
         "rse": "rse",
         "base": "project_base"
     },
-    "autoStore": true,
-    "defaultProfiles": {
-        "zosmf": "emunah_bank"
-    }
+    "autoStore": true
 }

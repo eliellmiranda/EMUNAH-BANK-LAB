@@ -29,3 +29,10 @@ Thumbs.db
 .env
 .env.local
 db2/PROD_SERVER.rsp
+db2/*.rsp
+zowe.config.json
+zowe.config.user.json
+zowe.config.i
+
+# Documentação IBM (copyright IBM — mantida só localmente, não redistribuir)
+docs/ibm/
