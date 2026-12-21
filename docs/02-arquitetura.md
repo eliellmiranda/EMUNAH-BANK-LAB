@@ -2,9 +2,9 @@
 
 ## Visão Geral
 
-O laboratório é organizado em três camadas independentes que se
-comunicam por meio do Zowe. Cada camada tem um papel bem definido
-e não deve ser usada fora do seu escopo principal.
+O laboratório é organizado em três camadas independentes que se comunicam por meio do Zowe. Cada camada tem um papel bem definido e não deve ser usada fora do seu escopo principal.
+
+A camada remota armazena os datasets separados em categorias funcionais — `ARQ` (operacionais do dia), `BKP` (backups versionados em GDG), `STAGE` (staging antes de `ARQ`), `PARM` (parâmetros), `SEED` (carga inicial), e `DEV`/`HML`/`PRD` (bibliotecas por ambiente). Esta separação espelha a prática bancária real de isolar arquivos transacionais de backups, histórico e configuração.
 
 ## Camadas
 
@@ -14,11 +14,11 @@ e não deve ser usada fora do seu escopo principal.
 - **Responsabilidade:** edição de código-fonte, documentação,
   controle de versão e preparação de automações e cenários
 - **O que reside aqui:** arquivos .cbl, .jcl, copybooks, scripts
-  REXX, arquivos de massa (data/), documentação Markdown
+  REXX, arquivos de massa, documentação Markdown
 
 ### Camada Remota — Mainframe IBM zXplore
 - **Ambiente:** IBM zXplore (z/OS compartilhado)
-- **Ferramentas:** JES2, ISPF, SDSF, IDCAMS, compilador COBOL,
+- **Ferramentas:** VS Codee, JES2, IDCAMS, compilador COBOL,
   link-editor
 - **Responsabilidade:** armazenamento de datasets e membros,
   compilação, execução de jobs batch, manutenção dos arquivos
@@ -27,8 +27,7 @@ e não deve ser usada fora do seu escopo principal.
   VSAM, GDG, sequenciais, spool de jobs
 
 ### Camada de Operação — Terminal 3270
-- **Ambiente:** Emulador TN3270 (ex: IBM Personal Communications,
-  Mocha TN3270 ou similar)
+- **Ambiente:** Emulador TN3270
 - **Ferramentas:** ISPF, SDSF, TSO, IDCAMS interativo
 - **Responsabilidade:** operação clássica, troubleshooting
   aprofundado, análise de spool, consulta a datasets e
