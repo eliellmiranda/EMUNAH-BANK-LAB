@@ -22,7 +22,7 @@
       * - RC=8 no precheck deve acionar COND no JCL para abortar      *
       *                                                               *
       * ENTRADA:                                                      *
-      *   CTLSTAT = Z77948.EMUNAH.CTL.STATUS (8 bytes, RECFM=F)       *
+      *   CTLSTAT = ELIEL.EMUNAH.CTL.STATUS (8 bytes, RECFM=F)       *
       *                                                               *
       * COPYBOOK UTILIZADO:                                           *
       *   CPSTS001 = layout do CTL.STATUS com level 88 por valor      *
@@ -40,7 +40,7 @@
        FILE-CONTROL.
       *---------------------------------------------------------------*
       * CTL-STATUS-FILE: arquivo de controle de estado do ciclo       *
-      * Aberto em INPUT — apenas leitura, sem alteracao               *
+      * Aberto em INPUT  apenas leitura, sem alteracao               *
       * DDNAME: CTLSTAT   LRECL: 8   RECFM: F                         *
       *---------------------------------------------------------------*
            SELECT CTL-STATUS-FILE
@@ -53,7 +53,7 @@
        FILE SECTION.
 
       *---------------------------------------------------------------*
-      * Registro de status — layout via CPSTS001                      *
+      * Registro de status  layout via CPSTS001                      *
       * Level 88 permitem validacao por nome (STS-OPEN, STS-CLOSED)   *
       *---------------------------------------------------------------*
        FD  CTL-STATUS-FILE
@@ -109,7 +109,7 @@
 
       *---------------------------------------------------------------*
       * 1000-ABRIR                                                    *
-      * Erro de OPEN resulta em RC=12 — erro critico antes de ler     *
+      * Erro de OPEN resulta em RC=12  erro critico antes de ler     *
       *---------------------------------------------------------------*
        1000-ABRIR.
            OPEN INPUT CTL-STATUS-FILE
@@ -125,7 +125,7 @@
       *---------------------------------------------------------------*
       * 2000-LER                                                      *
       * Le o unico registro do arquivo                                *
-      * AT END: arquivo sem registro — laboratorio em estado inicial  *
+      * AT END: arquivo sem registro  laboratorio em estado inicial  *
       * NOT AT END: captura o status gravado pelo EBCTL01             *
       *---------------------------------------------------------------*
        2000-LER.
@@ -153,9 +153,9 @@
       *   - CLOSED: ciclo anterior foi encerrado corretamente         *
       *                                                               *
       * Rejeitado (RC=8):                                             *
-      *   - OPEN: dia ja aberto — cadeia nao deve reiniciar           *
-      *   - EOTI: batch em andamento — aguardar conclusao             *
-      *   - EOFI: aguardando fechamento — executar EBJEOD01 primeiro  *
+      *   - OPEN: dia ja aberto  cadeia nao deve reiniciar           *
+      *   - EOTI: batch em andamento  aguardar conclusao             *
+      *   - EOFI: aguardando fechamento  executar EBJEOD01 primeiro  *
       *---------------------------------------------------------------*
        3000-VALIDAR.
            IF COM-ERRO
