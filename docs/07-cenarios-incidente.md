@@ -1,49 +1,75 @@
-Título: Cenários de Incidente — Emunah Bank Lab
+# [07] - CENÁRIOS DE INCIDENTE - EMUNAH BANK LAB
 
-Objetivo
+## Objetivo
+Este documento descreve cenários controlados de erro e os resultados esperados no laboratório. Seu papel é apoiar testes operacionais, troubleshooting, treinamento de diagnóstico e validação de runbooks.
 
-Este documento descreve cenários controlados de erro e seus resultados esperados, para apoiar testes operacionais, troubleshooting e reprocessamento no laboratório.
+---
 
-Cenário normal-day
+## Como ler os cenários
+Cada cenário registra: Nome, Descrição, Setup, Jobs Afetados, Resultado Esperado e o Runbook Relacionado para correção.
 
-Este cenário representa a execução normal do dia, sem falhas. A baseline deve estar restaurada, a massa válida deve estar carregada e o arquivo de entrada precisa estar presente. Os jobs executados são EBJLOAD, EBJVALD, EBJPOST, EBJSALD, EBJEXTR, EBJCONC e EBJEOD. O resultado esperado é retorno aceitável em toda a cadeia, ausência de falhas críticas, conciliação correta e fechamento concluído.
+---
 
-Cenário missing-input
+## 🟢 `normal-day` (Caminho Feliz)
+Representa a execução normal do dia, sem falhas.
+- **Setup:** Baseline restaurada, `CTL.STATUS=CLOSED` e massa válida em `STAGE.ENTRADA.SEQ`.
+- **Jobs (Ordem):** `EBJPRECK` → `EBJSOD` → `EBJBCKPD` → `EBJWAIT` → `EBJLOAD` → `EBJVALD` → `EBJPOST` → `EBJACCR` → `EBJCUTF` → `EBJSNAP` → `EBJCUTE` → `EBJCONC` → `EBJEXTR` → `EBJEOD`.
+- **Resultado esperado:** Todos os jobs com RC 0000 ou 0004; transições de status consistentes; conciliação `OK`.
 
-Este cenário representa a ausência do arquivo de entrada no início do processamento. A baseline deve estar restaurada, mas o arquivo de entrada não deve ser enviado. O job principal afetado é EBJLOAD. O resultado esperado é falha no início da cadeia, acionamento do runbook de arquivo ausente e bloqueio do processamento.
+---
 
-Cenário invalid-layout
+## 🔴 `missing-input`
+Representa a ausência do arquivo de entrada no início do processamento.
+- **Setup:** `STAGE.ENTRADA.SEQ` inexistente ou vazio.
+- **Job principal:** `EBJWAIT` (File-watcher).
+- **Resultado esperado:** Job `EBJWAIT` falha (RC 0008); cadeia bloqueada antes de `EBJLOAD`.
+- **Runbook:** "Incidente: STAGE.ENTRADA.SEQ ausente ou vazio".
 
-Este cenário representa um arquivo de entrada com layout incorreto. A baseline deve estar restaurada e um arquivo inválido deve ser enviado. O job principal afetado é EBJVALD. O resultado esperado é geração de rejeitos, retorno elevado ou processamento parcial, além de necessidade de correção e possível reprocessamento.
+---
 
-Cenário duplicate-key
+## 🟡 `invalid-layout`
+Arquivo de entrada com layout fora do padrão esperado.
+- **Setup:** Upload de arquivo com LRECL diferente de 120 ou tipos de dados inválidos.
+- **Job principal:** `EBJVALD`.
+- **Resultado esperado:** RC elevado em `EBJVALD`; registros gravados em `ARQ.REJEITOS.SEQ`.
+- **Runbook:** "Incidente: layout inválido no arquivo de entrada".
 
-Este cenário representa tentativa de gravação duplicada em arquivo chaveado. A massa deve conter duplicidade controlada. O job afetado será aquele que realizar gravação em KSDS, como a carga inicial ou outro fluxo específico. O resultado esperado é erro de gravação controlado, rejeição do registro e produção de log de inconsistência.
+---
 
-Cenário wrong-disp
+## 🔴 `saldo-inconsistente`
+Divergência entre totais de entrada, aplicação e saldo final.
+- **Setup:** Massa preparada com valores que não batem com o saldo anterior ou erro induzido no cálculo de juros.
+- **Jobs afetados:** `EBJSNAP` e `EBJCONC`.
+- **Resultado esperado:** `EBJCONC` grava `DIVERGENTE` em `ARQ.CONCIL.SEQ`; `EBJEOD` é bloqueado.
+- **Runbook:** "Incidente: divergência na conciliação three-way".
 
-Este cenário representa um JCL com parâmetro inadequado de alocação ou uso de dataset. O setup consiste em alterar propositalmente o JCL. O resultado esperado é erro de alocação, interrupção do job e spool com mensagens correspondentes.
+---
 
-Cenário hold-job
+## 🟠 `reprocess-required`
+Necessidade de reaplicar registros corrigidos durante a janela operacional.
+- **Setup:** Corrigir registros rejeitados em `ARQ.REPR.LANCTO.SEQ`.
+- **Jobs principais:** `EBJREPR` (validação) e `EBJRPOST` (aplicação).
+- **Resultado esperado:** Saldo final atualizado e nova conciliação consistente após a reinjeção.
+- **Runbook:** "Incidente: reprocessamento de rejeitos".
 
-Este cenário representa um job submetido, mas não liberado. O setup pode ser simular hold ou bloquear dependência anterior. O resultado esperado é job parado, análise no Zowe Explorer e no SDSF e acionamento do runbook de job em hold.
+---
 
-Cenário saldo-inconsistente
+## 🔴 `gdg-allocation-fail`
+Falha de alocação em bases de dados geracionais.
+- **Setup:** Deletar a base GDG ou estourar o `LIMIT` de gerações sem `SCRATCH`.
+- **Jobs afetados:** `EBJBCKPD`, `EBJSNAP` ou `EBJEXTR`.
+- **Resultado esperado:** JCL Error ou falha de alocação (IGD17xxx).
+- **Runbook:** "Incidente: falha de allocation em GDG".
 
-Este cenário representa divergência entre os totais aplicados e o saldo consolidado. O setup pode ser massa preparada com erro ou alteração proposital no cálculo. Os jobs afetados são EBJSALD e EBJCONC. O resultado esperado é falha de conciliação e bloqueio do fechamento.
+---
 
-Cenário late-file
+## 🟠 `cutoff-out-of-window`
+Tentativa de fechamento de fase fora de ordem.
+- **Setup:** Submeter `EBJCUTF` (Cutoff Financeiro) antes do término do `EBJPOST`.
+- **Resultado esperado:** `EBCTL01` (Gerenciador de Status) aborta a execução por transição inválida.
+- **Runbook:** "Incidente: cutoff fora de janela".
 
-Este cenário representa atraso na chegada do arquivo do dia. O setup deve simular ausência inicial e posterior chegada tardia. O resultado esperado é atraso operacional, decisão de aguardar, cancelar ou seguir com contingência e registro desse comportamento.
+---
 
-Cenário reprocess-required
-
-Este cenário representa a necessidade de reaplicar registros antes rejeitados e depois corrigidos. O setup deve gerar rejeitos controlados e preparar um arquivo corrigido. O job principal afetado é EBJREPR. O resultado esperado é reaplicação correta, ajuste de totais e registro de evidência antes e depois.
-
-Cenário validation-rc08
-
-Este cenário representa uma falha de validação relevante, mas não necessariamente técnica. O setup deve usar massa com erros de negócio significativos. O job principal afetado é EBJVALD. O resultado esperado é retorno elevado, necessidade de decisão operacional e possível bloqueio da cadeia.
-
-Padrão dos cenários
-
-Cada cenário do laboratório deve registrar nome, descrição, setup, jobs afetados, resultado esperado e runbook relacionado.
+## Papel dos cenários no projeto
+Os cenários de incidente permitem testar não apenas o “caminho feliz”, mas a resiliência operacional do banco. Eles validam a eficácia da disciplina de reprocessamento e o uso correto dos utilitários de Reset (`EBRESET/EBRESETF`).

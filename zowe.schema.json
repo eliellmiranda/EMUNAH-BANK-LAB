@@ -20,7 +20,11 @@
                                 "tso",
                                 "ssh",
                                 "rse",
-                                "base"
+                                "base",
+                                "ims-base",
+                                "ims-db",
+                                "ims-tm",
+                                "ims-om"
                             ]
                         },
                         "properties": {
@@ -397,6 +401,920 @@
                                     }
                                 }
                             }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "type": {
+                                        "const": "ims-base"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "properties": {
+                                        "type": "object",
+                                        "title": "IMS Base Profile",
+                                        "description": "Shared connection properties inherited by ims-db, ims-tm, and ims-om sub-profiles.",
+                                        "properties": {
+                                            "host": {
+                                                "type": "string",
+                                                "description": "Hostname or IPv4 address of the IMS Connect server.",
+                                                "minLength": 2,
+                                                "pattern": "^[A-Za-z0-9._/\\-]+$"
+                                            },
+                                            "port": {
+                                                "type": "number",
+                                                "description": "TCP/IP port number of the IMS Connect server.",
+                                                "minimum": 1,
+                                                "maximum": 65535,
+                                                "default": 8888
+                                            },
+                                            "imsId": {
+                                                "type": "string",
+                                                "description": "Target IMS subsystem identifier (1–8 characters).",
+                                                "minLength": 1,
+                                                "maxLength": 8
+                                            },
+                                            "imsPlexName": {
+                                                "type": "string",
+                                                "description": "IMSplex name. Takes precedence over imsId for routing when set (1–8 characters).",
+                                                "minLength": 1,
+                                                "maxLength": 8
+                                            },
+                                            "rejectUnauthorized": {
+                                                "type": "boolean",
+                                                "description": "Verify that the server certificate matches the host name. Set to false only for IP addresses or self-signed certificates you trust.",
+                                                "default": true
+                                            },
+                                            "sslConnection": {
+                                                "type": "boolean",
+                                                "description": "Enable SSL/TLS for the IMS Connect socket.",
+                                                "default": false
+                                            },
+                                            "sslKeyStoreType": {
+                                                "type": "string",
+                                                "description": "Keystore format.",
+                                                "enum": [
+                                                    "JKS",
+                                                    "PKCS12"
+                                                ],
+                                                "default": "JKS"
+                                            },
+                                            "sslSecureSocketProtocol": {
+                                                "type": "string",
+                                                "description": "TLS protocol version.",
+                                                "enum": [
+                                                    "SSL",
+                                                    "SSLv3",
+                                                    "TLSv1.1",
+                                                    "TLSv1.2",
+                                                    "TLS"
+                                                ],
+                                                "default": "TLSv1.2"
+                                            },
+                                            "sslTrustStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL truststore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL keystore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslTrustStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL truststore. Store it as a secure value.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL keystore. Store it as a secure value.",
+                                                "minLength": 2
+                                            }
+                                        },
+                                        "required": []
+                                    },
+                                    "secure": {
+                                        "items": {
+                                            "enum": [
+                                                "user",
+                                                "password",
+                                                "sslTrustStorePassword",
+                                                "sslKeyStorePassword"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "type": {
+                                        "const": "ims-db"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "properties": {
+                                        "type": "object",
+                                        "title": "IMS db Profile",
+                                        "description": "IMS Universal JDBC driver (db/DRDA) connection properties for IMS database access.",
+                                        "properties": {
+                                            "host": {
+                                                "type": "string",
+                                                "description": "Hostname or IPv4 address of the IMS Connect server.",
+                                                "minLength": 2,
+                                                "pattern": "^[A-Za-z0-9._/\\-]+$"
+                                            },
+                                            "port": {
+                                                "type": "number",
+                                                "description": "DRDA TCP/IP port on IMS Connect. Defined by DRDAPORT on the ODACCESS statement in HWSCFGxx.",
+                                                "minimum": 1,
+                                                "maximum": 65535,
+                                                "default": 8888
+                                            },
+                                            "rejectUnauthorized": {
+                                                "type": "boolean",
+                                                "description": "Verify that the server certificate matches the host name. Set to false only for IP addresses or self-signed certificates you trust.",
+                                                "default": true
+                                            },
+                                            "dataStoreName": {
+                                                "type": "string",
+                                                "description": "Optional name of the IMS data store to access (1–8 characters).",
+                                                "minLength": 0,
+                                                "maxLength": 8
+                                            },
+                                            "databaseName": {
+                                                "type": "string",
+                                                "description": "PSB name for IMS catalog access. Required when metadataSource is 'IMS Catalog'.",
+                                                "minLength": 2
+                                            },
+                                            "metadataURL": {
+                                                "type": "string",
+                                                "description": "Fully qualified Java metadata class URL (alternative to databaseName).",
+                                                "minLength": 2,
+                                                "pattern": "^class://[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$"
+                                            },
+                                            "metadataSource": {
+                                                "type": "string",
+                                                "description": "Source of metadata for this connection.",
+                                                "enum": [
+                                                    "IMS Catalog",
+                                                    "Local IMS Explorer Project"
+                                                ]
+                                            },
+                                            "projectName": {
+                                                "type": "string",
+                                                "description": "Name or absolute path of the Local IMS Explorer Project folder. A bare name is matched by folder name against the projects shown in the IMS Projects view (default IMS workspace directory, the open workspace folder, and custom locations) when you connect, and falls back to the default IMS workspace directory if none matches. If more than one project has that name, connecting fails; use the absolute path to choose one. Required when metadataSource is 'Local IMS Explorer Project'.",
+                                                "minLength": 1
+                                            },
+                                            "projectPsb": {
+                                                "type": "string",
+                                                "description": "Name of the PSB to use from the local project. Required when metadataSource is 'Local IMS Explorer Project'.",
+                                                "minLength": 1
+                                            },
+                                            "driverType": {
+                                                "type": "string",
+                                                "description": "JDBC connectivity type constant.",
+                                                "const": "IMSDataSource.DRIVER_TYPE_4"
+                                            },
+                                            "allMetadata": {
+                                                "type": "boolean",
+                                                "description": "When true, DatabaseMetadata returns information for all resources in the IMS catalog.",
+                                                "default": false
+                                            },
+                                            "initStatusGroup": {
+                                                "type": "string",
+                                                "description": "Auto-issue INIT STATUS GROUPA or GROUPB on connect.",
+                                                "minLength": 2
+                                            },
+                                            "loginTimeout": {
+                                                "type": "number",
+                                                "description": "JDBC login timeout in seconds. 0 means wait indefinitely.",
+                                                "minimum": 0,
+                                                "default": 0
+                                            },
+                                            "signedCompare": {
+                                                "type": "boolean",
+                                                "description": "Generate special SSAs for signed data type range queries."
+                                            },
+                                            "flattenTables": {
+                                                "type": "boolean",
+                                                "description": "Produce a flattened view of database tables.",
+                                                "default": false
+                                            },
+                                            "treatInvalidDecimalAsNull": {
+                                                "type": "boolean",
+                                                "description": "Interpret invalid decimals as null."
+                                            },
+                                            "removeInvalidCaseFields": {
+                                                "type": "boolean",
+                                                "description": "Return only columns and fields in a valid map case."
+                                            },
+                                            "currentSchema": {
+                                                "type": "string",
+                                                "description": "Default schema used to qualify unqualified database objects.",
+                                                "minLength": 2
+                                            },
+                                            "dbViewLocation": {
+                                                "type": "string",
+                                                "description": "Path to databaseView metadata class.",
+                                                "minLength": 2
+                                            },
+                                            "dpsbOnCommit": {
+                                                "type": "boolean",
+                                                "description": "Deallocate PSB on commit."
+                                            },
+                                            "fetchSize": {
+                                                "type": "number",
+                                                "description": "Number of rows to fetch per round-trip.",
+                                                "minimum": 0,
+                                                "default": 500
+                                            },
+                                            "llField": {
+                                                "type": "boolean",
+                                                "description": "Include LL field to indicate the length of a variable-length segment instance.",
+                                                "default": true
+                                            },
+                                            "maxRows": {
+                                                "type": "number",
+                                                "description": "Maximum rows to return in a query result set.",
+                                                "minimum": 0,
+                                                "default": 5000
+                                            },
+                                            "showIMSCatalogs": {
+                                                "type": "boolean",
+                                                "description": "Show IMS catalog objects (DFSC prefix) in metadata.",
+                                                "default": false
+                                            },
+                                            "expandArrayResultSet": {
+                                                "type": "boolean",
+                                                "description": "Expand array result sets into individual rows."
+                                            },
+                                            "ssaOptimization": {
+                                                "type": "boolean",
+                                                "description": "Promote partial key subfields to fully qualified key SSAs."
+                                            },
+                                            "sslConnection": {
+                                                "type": "boolean",
+                                                "description": "Enable SSL/TLS.",
+                                                "default": false
+                                            },
+                                            "sslKeyStoreType": {
+                                                "type": "string",
+                                                "description": "Keystore format.",
+                                                "enum": [
+                                                    "JKS",
+                                                    "PKCS12"
+                                                ],
+                                                "default": "JKS"
+                                            },
+                                            "sslSecureSocketProtocol": {
+                                                "type": "string",
+                                                "description": "TLS protocol version.",
+                                                "enum": [
+                                                    "SSL",
+                                                    "SSLv3",
+                                                    "TLSv1.1",
+                                                    "TLSv1.2",
+                                                    "TLS"
+                                                ],
+                                                "default": "TLSv1.2"
+                                            },
+                                            "sslTrustStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL truststore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL keystore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslTrustStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL truststore. Store it as a secure value.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL keystore. Store it as a secure value.",
+                                                "minLength": 2
+                                            },
+                                            "traceFile": {
+                                                "type": "string",
+                                                "description": "Trace output file name.",
+                                                "minLength": 2
+                                            },
+                                            "traceFileAppend": {
+                                                "type": "boolean",
+                                                "description": "Append to existing trace file instead of overwriting."
+                                            },
+                                            "traceDirectory": {
+                                                "type": "string",
+                                                "description": "Directory for trace output files.",
+                                                "minLength": 2
+                                            },
+                                            "traceLevel": {
+                                                "type": "number",
+                                                "description": "Trace verbosity level. 0 = off, -1 = all.",
+                                                "minimum": -1,
+                                                "default": 0
+                                            }
+                                        },
+                                        "required": [
+                                            "metadataSource"
+                                        ],
+                                        "allOf": [
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "sslConnection": {
+                                                            "const": true
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sslConnection"
+                                                    ]
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "sslSecureSocketProtocol"
+                                                    ]
+                                                },
+                                                "else": {
+                                                    "not": {
+                                                        "anyOf": [
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStoreType"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslSecureSocketProtocol"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslTrustStoreLocation"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStoreLocation"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslTrustStorePassword"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStorePassword"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "metadataSource": {
+                                                            "const": "IMS Catalog"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "metadataSource"
+                                                    ]
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "databaseName"
+                                                    ],
+                                                    "not": {
+                                                        "anyOf": [
+                                                            {
+                                                                "required": [
+                                                                    "projectName"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "projectPsb"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "metadataSource": {
+                                                            "const": "Local IMS Explorer Project"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "metadataSource"
+                                                    ]
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "projectName",
+                                                        "projectPsb"
+                                                    ],
+                                                    "not": {
+                                                        "required": [
+                                                            "databaseName"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "secure": {
+                                        "items": {
+                                            "enum": [
+                                                "user",
+                                                "password",
+                                                "sslTrustStorePassword",
+                                                "sslKeyStorePassword"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "type": {
+                                        "const": "ims-tm"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "properties": {
+                                        "type": "object",
+                                        "title": "IMS TM Profile",
+                                        "description": "IMS Connect interaction properties for transaction message processing.",
+                                        "properties": {
+                                            "host": {
+                                                "type": "string",
+                                                "description": "Hostname or IPv4 address of the IMS Connect server.",
+                                                "minLength": 2,
+                                                "pattern": "^[A-Za-z0-9._/\\-]+$"
+                                            },
+                                            "port": {
+                                                "type": "number",
+                                                "description": "TCP/IP port for IMS Connect transaction traffic.",
+                                                "minimum": 1,
+                                                "maximum": 65535,
+                                                "default": 8888
+                                            },
+                                            "rejectUnauthorized": {
+                                                "type": "boolean",
+                                                "description": "Verify that the server certificate matches the host name. Set to false only for IP addresses or self-signed certificates you trust.",
+                                                "default": true
+                                            },
+                                            "imsId": {
+                                                "type": "string",
+                                                "description": "Target IMS data store identifier as defined in the IMS Connect DATASTORE configuration (1–8 characters).",
+                                                "minLength": 1,
+                                                "maxLength": 8
+                                            },
+                                            "imsConnectTimeout": {
+                                                "type": "number",
+                                                "description": "IMS Connect socket timeout in milliseconds.",
+                                                "minimum": 0,
+                                                "default": 120000
+                                            },
+                                            "interactionTimeout": {
+                                                "type": "number",
+                                                "description": "Transaction interaction timeout in milliseconds. Use -1 to inherit connection default.",
+                                                "minimum": -1,
+                                                "default": 300000
+                                            },
+                                            "socketConnectTimeout": {
+                                                "type": "number",
+                                                "description": "TCP socket connect timeout in milliseconds.",
+                                                "minimum": 1
+                                            },
+                                            "interactionType": {
+                                                "type": "string",
+                                                "description": "Interaction mode: SENDRECV (reply expected) or SENDONLY (fire-and-forget).",
+                                                "enum": [
+                                                    "SENDRECV",
+                                                    "SENDONLY"
+                                                ],
+                                                "default": "SENDRECV"
+                                            },
+                                            "commitMode": {
+                                                "type": "string",
+                                                "description": "IMS transaction commit mode: CM0 (commit-then-send) or CM1 (send-then-commit).",
+                                                "enum": [
+                                                    "CM0",
+                                                    "CM1"
+                                                ],
+                                                "default": "CM1"
+                                            },
+                                            "syncLevel": {
+                                                "type": "string",
+                                                "description": "Sync level: NONE (no ACK required) or CONFIRM (ACK/NAK required).",
+                                                "enum": [
+                                                    "NONE",
+                                                    "CONFIRM"
+                                                ],
+                                                "default": "CONFIRM"
+                                            },
+                                            "imsConnectCodepage": {
+                                                "type": "string",
+                                                "description": "EBCDIC codepage used by IMS Connect for message conversion (e.g. '037', '1047').",
+                                                "default": "037"
+                                            },
+                                            "imsConnectUserMessageExitIdentifier": {
+                                                "type": "string",
+                                                "description": "IMS Connect user message exit identifier (e.g. '*SAMPL1*', '*SAMPLE*').",
+                                                "default": "*SAMPL1*"
+                                            },
+                                            "ackNakProvider": {
+                                                "type": "boolean",
+                                                "description": "When true, the client application provides ACK/NAK responses. When false, IMS Connect generates them.",
+                                                "default": false
+                                            },
+                                            "inputMessageDataSegmentsIncludeLlzzAndTrancode": {
+                                                "type": "boolean",
+                                                "description": "When true, input message data segments include the LLZZ prefix bytes and the transaction code.",
+                                                "default": true
+                                            },
+                                            "outputMessageDataSegmentsIncludeLlzz": {
+                                                "type": "boolean",
+                                                "description": "When true, output message data segments include the LLZZ prefix bytes.",
+                                                "default": false
+                                            },
+                                            "ltermOverrideName": {
+                                                "type": "string",
+                                                "description": "Logical terminal name (1–8 chars) to override the default LTERM for output delivery.",
+                                                "maxLength": 8
+                                            },
+                                            "purgeUndeliverableOutput": {
+                                                "type": "boolean",
+                                                "description": "When true, IMS Connect purges output that cannot be delivered.",
+                                                "default": false
+                                            },
+                                            "rerouteName": {
+                                                "type": "string",
+                                                "description": "Destination name (1–8 chars) to reroute undeliverable output.",
+                                                "maxLength": 8
+                                            },
+                                            "rerouteUndeliverableOutput": {
+                                                "type": "boolean",
+                                                "description": "When true, reroutes undeliverable output to rerouteName instead of purging it.",
+                                                "default": false
+                                            },
+                                            "responseIncludesLlll": {
+                                                "type": "boolean",
+                                                "description": "When true, the response message includes a 4-byte LLLL prefix.",
+                                                "default": false
+                                            },
+                                            "resumeTpipeAlternateClientId": {
+                                                "type": "string",
+                                                "description": "Alternate client ID (1–8 chars) for IMS Connect RESUME TPIPE processing.",
+                                                "maxLength": 8
+                                            },
+                                            "resumeTpipeProcessing": {
+                                                "type": "number",
+                                                "description": "RESUME TPIPE processing mode byte value.",
+                                                "enum": [
+                                                    1,
+                                                    2,
+                                                    4,
+                                                    16
+                                                ]
+                                            },
+                                            "returnMfsModname": {
+                                                "type": "boolean",
+                                                "description": "When true, the MFS MODNAME is returned in the IMS Connect response.",
+                                                "default": false
+                                            },
+                                            "racfGroupName": {
+                                                "type": "string",
+                                                "description": "Optional RACF group name (1–8 chars) for user authorization.",
+                                                "maxLength": 8
+                                            },
+                                            "racfApplName": {
+                                                "type": "string",
+                                                "description": "Optional RACF application name (1–8 chars) for passticket validation.",
+                                                "maxLength": 8
+                                            },
+                                            "sslConnection": {
+                                                "type": "boolean",
+                                                "description": "Enable SSL/TLS.",
+                                                "default": false
+                                            },
+                                            "sslKeyStoreType": {
+                                                "type": "string",
+                                                "description": "Keystore format.",
+                                                "enum": [
+                                                    "JKS",
+                                                    "PKCS12"
+                                                ],
+                                                "default": "JKS"
+                                            },
+                                            "sslSecureSocketProtocol": {
+                                                "type": "string",
+                                                "description": "TLS protocol version.",
+                                                "enum": [
+                                                    "SSL",
+                                                    "SSLv3",
+                                                    "TLSv1.1",
+                                                    "TLSv1.2",
+                                                    "TLS"
+                                                ],
+                                                "default": "TLSv1.2"
+                                            },
+                                            "sslTrustStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL truststore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL keystore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslTrustStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL truststore. Store it as a secure value.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL keystore. Store it as a secure value.",
+                                                "minLength": 2
+                                            }
+                                        },
+                                        "required": [
+                                            "imsId"
+                                        ],
+                                        "allOf": [
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "sslConnection": {
+                                                            "const": true
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sslConnection"
+                                                    ]
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "sslSecureSocketProtocol"
+                                                    ]
+                                                },
+                                                "else": {
+                                                    "not": {
+                                                        "anyOf": [
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStoreType"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslSecureSocketProtocol"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslTrustStoreLocation"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStoreLocation"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslTrustStorePassword"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStorePassword"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "secure": {
+                                        "items": {
+                                            "enum": [
+                                                "user",
+                                                "password",
+                                                "sslTrustStorePassword",
+                                                "sslKeyStorePassword"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "type": {
+                                        "const": "ims-om"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "properties": {
+                                        "type": "object",
+                                        "title": "IMS OM Profile",
+                                        "description": "IMS Operations Manager command routing properties via IMS Connect.",
+                                        "properties": {
+                                            "host": {
+                                                "type": "string",
+                                                "description": "Hostname or IPv4 address of the IMS Connect server.",
+                                                "minLength": 2,
+                                                "pattern": "^[A-Za-z0-9._/\\-]+$"
+                                            },
+                                            "port": {
+                                                "type": "number",
+                                                "description": "TCP/IP port for IMS Connect command traffic. Defined by PORTID= in HWSCFGxx TCPIP statement.",
+                                                "minimum": 1,
+                                                "maximum": 65535,
+                                                "default": 8888
+                                            },
+                                            "rejectUnauthorized": {
+                                                "type": "boolean",
+                                                "description": "Verify that the server certificate matches the host name. Set to false only for IP addresses or self-signed certificates you trust.",
+                                                "default": true
+                                            },
+                                            "imsId": {
+                                                "type": "string",
+                                                "description": "Target IMS subsystem identifier (1–8 characters).",
+                                                "minLength": 1,
+                                                "maxLength": 8
+                                            },
+                                            "imsPlexName": {
+                                                "type": "string",
+                                                "description": "IMSplex name set as IRM_IMSDESTID for OM command routing. Matches TMEMBER= in HWSCFGxx IMSPLEX statement (1–8 characters).",
+                                                "minLength": 1,
+                                                "maxLength": 8
+                                            },
+                                            "imsConnectTimeout": {
+                                                "type": "number",
+                                                "description": "IMS Connect socket timeout in milliseconds.",
+                                                "minimum": 0,
+                                                "default": 120000
+                                            },
+                                            "interactionTimeout": {
+                                                "type": "number",
+                                                "description": "Command interaction timeout in milliseconds. Use -1 to inherit connection default.",
+                                                "minimum": -1,
+                                                "default": 300000
+                                            },
+                                            "imsinteractionsRef": {
+                                                "type": "string",
+                                                "description": "Name of a reusable ims-tm profile whose interaction-level properties are merged into this connection.",
+                                                "pattern": "^[A-Za-z](?:[A-Za-z0-9]|[._-](?=[A-Za-z0-9]))+$"
+                                            },
+                                            "sslConnection": {
+                                                "type": "boolean",
+                                                "description": "Enable SSL/TLS.",
+                                                "default": false
+                                            },
+                                            "sslKeyStoreType": {
+                                                "type": "string",
+                                                "description": "Keystore format.",
+                                                "enum": [
+                                                    "JKS",
+                                                    "PKCS12"
+                                                ],
+                                                "default": "JKS"
+                                            },
+                                            "sslSecureSocketProtocol": {
+                                                "type": "string",
+                                                "description": "TLS protocol version.",
+                                                "enum": [
+                                                    "SSL",
+                                                    "SSLv3",
+                                                    "TLSv1.1",
+                                                    "TLSv1.2",
+                                                    "TLS"
+                                                ],
+                                                "default": "TLSv1.2"
+                                            },
+                                            "sslTrustStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL truststore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStoreLocation": {
+                                                "type": "string",
+                                                "description": "Absolute path to the SSL keystore file.",
+                                                "minLength": 2
+                                            },
+                                            "sslTrustStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL truststore. Store it as a secure value.",
+                                                "minLength": 2
+                                            },
+                                            "sslKeyStorePassword": {
+                                                "type": "string",
+                                                "description": "Password for the SSL keystore. Store it as a secure value.",
+                                                "minLength": 2
+                                            }
+                                        },
+                                        "required": [
+                                            "imsId",
+                                            "imsPlexName"
+                                        ],
+                                        "allOf": [
+                                            {
+                                                "if": {
+                                                    "properties": {
+                                                        "sslConnection": {
+                                                            "const": true
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sslConnection"
+                                                    ]
+                                                },
+                                                "then": {
+                                                    "required": [
+                                                        "sslSecureSocketProtocol"
+                                                    ]
+                                                },
+                                                "else": {
+                                                    "not": {
+                                                        "anyOf": [
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStoreType"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslSecureSocketProtocol"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslTrustStoreLocation"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStoreLocation"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslTrustStorePassword"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "sslKeyStorePassword"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "secure": {
+                                        "items": {
+                                            "enum": [
+                                                "user",
+                                                "password",
+                                                "sslTrustStorePassword",
+                                                "sslKeyStorePassword"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ]
                 }
@@ -424,6 +1342,18 @@
                 },
                 "base": {
                     "description": "Default base profile",
+                    "type": "string"
+                },
+                "ims-db": {
+                    "description": "Default ims-db profile",
+                    "type": "string"
+                },
+                "ims-tm": {
+                    "description": "Default ims-tm profile",
+                    "type": "string"
+                },
+                "ims-om": {
+                    "description": "Default ims-om profile",
                     "type": "string"
                 }
             }

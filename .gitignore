@@ -4,3 +4,35 @@ data/saida/
 data/rejeito/
 .zowe/*.yaml
 .zowe/*.log
+.claude/
+backup/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Editores / OS
+.DS_Store
+Thumbs.db
+*.bak
+*.orig
+*.swp
+
+# Logs genéricos
+*.log
+
+# Credenciais e ambiente local
+.env
+.env.local
+db2/PROD_SERVER.rsp
+db2/*.rsp
+zowe.config.json
+zowe.config.user.json
+zowe.config.i
+
+# Documentação IBM (copyright IBM — mantida só localmente, não redistribuir)
+docs/ibm/

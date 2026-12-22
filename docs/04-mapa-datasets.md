@@ -1,93 +1,121 @@
-Bibilotecas DEV
+# [04] - MAPA DE DATASETS - EMUNAH BANK LAB
 
-- EMUNAH.DEV.COBOL
-- EMUNAH.DEV.COPY
-- EMUNAH.DEV.JCK
-- EMUNAH.DEV.REXX
-- EMUNAH.DEV.LOAD
+## Convenção de Nomenclatura
 
-Bibliotecas HML
+Todos os datasets seguem o padrão corporativo:
+`<HLQ>.EMUNAH.<CATEGORIA>.<FUNÇÃO>`
 
-- EMUNAH.HML.COBOL
-- EMUNAH.HML.JCL
-- EMUNAH.HML.LOAD
+- **HLQ:** Userid no zXplore (ex: Z77948).
+- **PROJETO:** `EMUNAH`.
+- **CATEGORIAS:**
+  - `DEV`, `HML`, `PRD` — Ambientes de ciclo de vida.
+  - `ARQ` — Ficheiros operacionais e transacionais do dia.
+  - `BKP` — Backups e históricos versionados via GDG.
+  - `STAGE` — Área de recepção externa (Staging).
+  - `PARM` — Tabelas de parâmetros e configuração de negócio.
+  - `SEED` — Massa de dados para carga inicial.
 
-Bibliotecas PRD simuladas
+---
 
-- EMUNAH.PRD.JCL
-- EMUNAH.PRD.LOAD
-- EMUNAH.PRD.PARMLIB
+## Bibliotecas de Desenvolvimento (DEV)
 
-Arquivos de negócio
+| Dataset | Tipo | Conteúdo Principal | Finalidade |
+| :--- | :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.DEV.COBOL` | PDSE | `EBVALI01`, `EBPOST01`, `EBCSSLD`, `EBCSEXT` | Fontes Batch, Online e Subprogramas. |
+| `<HLQ>.EMUNAH.DEV.COPY` | PDSE | `CPCLI001`, `CPCNT001`, `EBMSLD` (Mapas) | Copybooks, DCLGEN e Mapas BMS. |
+| `<HLQ>.EMUNAH.DEV.JCL` | PDSE | `EBJPRECK`, `EBJCLOSE`, `EBJWAIT`, `EBJEOD` | JCLs de alocação, build e cadeia batch. |
+| `<HLQ>.EMUNAH.DEV.REXX` | PDSE | `EBCHKLAB`, `EBRESET` | Scripts de automação e utilitários TSO. |
+| `<HLQ>.EMUNAH.DEV.LOADLIB` | PDSE | Módulos Executáveis | Binários gerados no ambiente de desenvolvimento. |
 
-- EMUNAH.ARQ.CLIENTE.KSDS
-- EMUNAH.ARQ.CONTA.KSDS
-- EMUNHA.ARQ.LANCTO.ESDS
-- EMUNAH.ARQ.SALDO.KSDS
-- EMUNAH.ARQ.ENTRADA.SEQ
-- EMUNAH.ARQ.REJEITO.SEQ
-- EMUNAH.ARQ.AUDIT.SEQ
-- EMUNAH.ARQ.EXTRATO.GDG
+---
 
+## Bibliotecas de Produção Simulada (PRD)
 
+| Dataset | Tipo | Finalidade |
+| :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.PRD.JCL` | PDSE | JCLs estáveis da cadeia batch oficial. |
+| `<HLQ>.EMUNAH.PRD.LOADLIB` | PDSE | Binários homologados para execução core. |
+| `<HLQ>.EMUNAH.PRD.PARMLIB` | PDSE | Configurações de juros, tarifas e regras de negócio. |
 
+---
 
-REFEITO PELO CHATGPT:
+## Arquivos Operacionais (ARQ)
 
+Estes ficheiros representam o estado atual do banco. O processamento online e batch ocorre diretamente sobre eles.
 
-| Dataset                                  | Tipo        | Organização             | DDNAME esperado                                                                         | Finalidade                                                                                                        | Criado por                                         | Usado por                                                                               |
-| ---------------------------------------- | ----------- | ----------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Z77948.EMUNAH.DEV.COBOL`                | PDS/PDSE    | Biblioteca particionada | `SYSIN` (na compilação)                                                                 | Biblioteca de fontes COBOL de desenvolvimento                                                                     | Setup inicial / alocação manual / upload via Zowe  | Compilação (`EBCOMP`, `EBBUILD`), manutenção dos programas                              |
-| `Z77948.EMUNAH.DEV.COPY`                 | PDS/PDSE    | Biblioteca particionada | `SYSLIB` (na compilação)                                                                | Biblioteca de copybooks/layouts                                                                                   | Setup inicial / alocação manual / upload via Zowe  | Compilação dos COBOLs                                                                   |
-| `Z77948.EMUNAH.DEV.JCL`                  | PDS/PDSE    | Biblioteca particionada | N/A                                                                                     | Biblioteca de JCLs de desenvolvimento                                                                             | Setup inicial / alocação manual / upload via Zowe  | Submissão de jobs de compile, link e execução                                           |
-| `Z77948.EMUNAH.DEV.LOADLIB`              | PDS/PDSE    | Biblioteca particionada | `SYSLMOD` (link-edit) / `STEPLIB` ou `JOBLIB` (execução)                                | Biblioteca de executáveis em DEV                                                                                  | `EBLINK` / `EBBUILD`                               | Jobs batch em DEV                                                                       |
-| `Z77948.EMUNAH.DEV.REXX`                 | PDS/PDSE    | Biblioteca particionada | `SYSEXEC` ou `SYSPROC`                                                                  | Biblioteca de scripts/automação em REXX                                                                           | Setup inicial / alocação manual                    | Execução de utilitários e automações                                                    |
-| `Z77948.EMUNAH.HML.COBOL`                | PDS/PDSE    | Biblioteca particionada | `SYSIN` (se houver compilação em HML)                                                   | Biblioteca de fontes para homologação                                                                             | Promoção DEV→HML / alocação manual                 | Compilação e versionamento em HML                                                       |
-| `Z77948.EMUNAH.HML.JCL`                  | PDS/PDSE    | Biblioteca particionada | N/A                                                                                     | Biblioteca de JCLs de homologação                                                                                 | Promoção DEV→HML / alocação manual                 | Execução e testes em HML                                                                |
-| `Z77948.EMUNAH.PRD.JCL`                  | PDS/PDSE    | Biblioteca particionada | N/A                                                                                     | Biblioteca de JCLs de produção                                                                                    | Promoção HML→PRD / alocação manual                 | Execução operacional em PRD                                                             |
-| `Z77948.EMUNAH.PRD.LOADLIB`              | PDS/PDSE    | Biblioteca particionada | `STEPLIB` ou `JOBLIB`                                                                   | Biblioteca de executáveis de produção                                                                             | Promoção / link final em PRD                       | Jobs de produção                                                                        |
-| `Z77948.EMUNAH.PRD.PARMLIB`              | PDS/PDSE    | Biblioteca particionada | varia (`PARM`, `SYSIN`, include de PROC etc.)                                           | Parâmetros e membros de configuração de produção                                                                  | Setup operacional / alocação manual                | JCLs e rotinas de PRD                                                                   |
-| `Z77948.EMUNAH.SEED.CLIENTES.SEQ`        | PS          | Sequencial              | `CLIENTIN`                                                                              | Massa inicial de clientes                                                                                         | Upload via Zowe / seed local                       | `EBCLLOAD`                                                                              |
-| `Z77948.EMUNAH.SEED.CONTAS.SEQ`          | PS          | Sequencial              | `CONTAIN`                                                                               | Massa inicial de contas                                                                                           | Upload via Zowe / seed local                       | `EBCLLOAD`                                                                              |
-| `Z77948.EMUNAH.ARQ.ENTRADA.SEQ`          | PS          | Sequencial              | `ENTRADA` (validação) / `MOVTIN` (demais rotinas de movimento)                          | Entrada batch de lançamentos                                                                                      | Upload via Zowe ou geração anterior                | `EBVALI01`; possivelmente `EBPOST01`, `EBEXTR01`, `EBCONC01` se lerem direto da entrada |
-| `Z77948.EMUNAH.ARQ.REJEITO.SEQ`          | PS          | Sequencial              | `REJEITOS`                                                                              | Saída de registros rejeitados                                                                                     | `EBVALI01`                                         | Conferência operacional, reprocessamento                                                |
-| `Z77948.EMUNAH.ARQ.AUDIT.SEQ`            | PS          | Sequencial              | `AUDIT`                                                                                 | Trilha de auditoria, erros, duplicidades e mensagens de processamento                                             | Jobs batch que geram log                           | `EBCLLOAD`, `EBPOST01` e outras rotinas com auditoria                                   |
-| `Z77948.EMUNAH.ARQ.CLIENTE.KSDS`         | VSAM        | KSDS                    | `CLIENTE`                                                                               | Cadastro master de clientes                                                                                       | Job IDCAMS de alocação + carga inicial             | `EBCLLOAD` e futuras consultas                                                          |
-| `Z77948.EMUNAH.ARQ.CONTA.KSDS`           | VSAM        | KSDS                    | `CONTA`                                                                                 | Cadastro master de contas                                                                                         | Job IDCAMS de alocação + carga inicial             | `EBCLLOAD`, `EBPOST01`, `EBSALD01`                                                      |
-| `Z77948.EMUNAH.ARQ.LANCTO.ESDS`          | VSAM        | ESDS                    | `VALIDOS` (se for saída da validação) / `MOVTIN` (se for entrada das rotinas seguintes) | Arquivo operacional de lançamentos; muito provavelmente guarda os movimentos aprovados ou o histórico append-only | Job IDCAMS de alocação + rotina de validação/carga | Provavelmente `EBVALI01` grava; `EBPOST01`, `EBEXTR01`, `EBCONC01` leem                 |
-| `Z77948.EMUNAH.ARQ.SALDO.KSDS`           | VSAM        | KSDS                    | `SALDO`                                                                                 | Arquivo dedicado de saldos, se o desenho separar saldo do cadastro de contas                                      | Job IDCAMS de alocação + rotina de atualização     | `EBSALD01` ou outras rotinas de consulta, se o saldo ficar separado                     |
-| `Z77948.EMUNAH.ARQ.EXTRATO.GDG`          | GDG Base    | Geração de datasets     | `EXTROUT`                                                                               | Base GDG para saídas históricas de extrato                                                                        | IDCAMS DEFINE GDG                                  | `EBEXTR01`                                                                              |
-| `Z77948.EMUNAH.ARQ.EXTRATO.GDG.G0001V00` | GDG geração | Sequencial              | `EXTROUT`                                                                               | Primeira geração física do extrato                                                                                | `EBEXTR01` ou job de teste que gravou a geração    | Consulta, conferência e retenção histórica                                              |
+### Core Transacional (VSAM)
 
+| Dataset | Tipo | Org. | DDNAME | Papel no Sistema |
+| :--- | :--- | :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.ARQ.CLIENTE.KSDS` | VSAM | KSDS | `CLIENTE` | Cadastro mestre de correntistas. |
+| `<HLQ>.EMUNAH.ARQ.CONTA.KSDS` | VSAM | KSDS | `CONTA` | Saldos, limites e status financeiro. |
+| `<HLQ>.EMUNAH.ARQ.LANCTO.ESDS` | VSAM | ESDS | `LANCTIN` | Livro-razão histórico do dia (imutável). |
 
+### Dados Satélite e Auditoria (DB2)
 
+| Objeto | Tipo | Finalidade |
+| :--- | :--- | :--- |
+| `TB_AUDITORIA` | Tabela | Repositório relacional de trilhas de auditoria (via SQL). |
 
+### Sequenciais — Entrada e Trilhas Batch
 
-Observações de uso
-1. Bibliotecas de desenvolvimento
+| Dataset | LRECL | DDNAME | Finalidade |
+| :--- | :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.ARQ.ENTRADA.SEQ` | 120 | `ENTRADA` | Ficheiro do dia promovido para processamento. |
+| `<HLQ>.EMUNAH.ARQ.REJEITOS.SEQ` | 150 | `REJEITOS` | Transações inválidas (Layout `CPREJ001`). |
+| `<HLQ>.EMUNAH.ARQ.AUDIT.SEQ` | 120 | `AUDIT` | Trilha de log sequencial pré-arquivamento. |
+| `<HLQ>.EMUNAH.ARQ.CONCIL.SEQ` | 132 | `CONCIL` | Relatório de conciliação Three-way. |
+| `<HLQ>.EMUNAH.ARQ.ACCR.MOV.SEQ` | 120 | `ACCROUT` | Lançamentos contábeis automáticos (Juros/Taxas). |
 
-DEV.COBOL, DEV.JCL e DEV.COPY são bibliotecas de trabalho do projeto.
+### Sequenciais — Controle da Máquina de Estados
 
-LOAD é a biblioteca de executáveis gerados no build.
+| Dataset | LRECL | Conteúdo | Finalidade |
+| :--- | :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.ARQ.CTL.STATUS` | 80 | Phase Name | Governa o ciclo (`OPEN`/`EOTI`/`EOFI`/`CLOSED`). |
+| `<HLQ>.EMUNAH.ARQ.CTL.PROCDATE`| 80 | YYYYMMDD | Define a data lógica de processamento do banco. |
 
-2. Entrada e seed
+---
 
-SEED.CLIENTES e SEED.CONTAS servem para a carga inicial.
+## Layout — `CONCIL.SEQ` (LRECL=132)
 
-ENTRADA.LCTD0 representa os movimentos do lote/dia.
+Este ficheiro é a base para o controle de integridade financeira do dia.
 
-ENTRADA.SALDOIN existe para não deixar a rotina de saldo sem entrada definida.
+| Posição | Campo | Descrição |
+| :--- | :--- | :--- |
+| 1–3 | `TIPO-REG` | Identificador da seção (`H11`, `D21`, `T99`, etc). |
+| 5–54 | `DESCRICAO` | Descrição amigável do cheque de conciliação. |
+| 56–70 | `VALOR` | Valor monetário formatado para conferência. |
+| 76–125 | `STATUS` | Resultado do cheque (`OK` ou `DIVERGENTE`). |
 
-3. Arquivos operacionais
+**Seções:** **S1** (Entrada *vs.* Válidos+Rejeitos); **S2** (Válidos *vs.* Postados); **S3** (Saldo Anterior + Movimentos *vs.* Saldo Final).
 
-KSDS.CLIENTE e KSDS.CONTA são os arquivos master do ambiente.
+---
 
-Eles devem ser alocados antes da execução dos jobs que os usam.
+## Backups e Históricos (BKP/GDG)
 
-4. Saídas
+O laboratório utiliza o modelo de Gerações (GDG) para manter a rastreabilidade histórica.
 
-SAIDA.AUDIT concentra logs e mensagens.
+| Dataset | Tipo | Origem | Retenção | Finalidade |
+| :--- | :--- | :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.BKP.CLIENTE.GDG` | GDG | `EBJBCKPD` | 7 dias | Cópia de segurança pré-batch. |
+| `<HLQ>.EMUNAH.BKP.CONTA.GDG` | GDG | `EBJBCKPD` | 7 dias | Cópia de segurança pré-batch. |
+| `<HLQ>.EMUNAH.ARQ.SALDO.GDG` | GDG | `EBJSNAP` | 30 dias | Snapshot diário consolidado (Substitui KSDS). |
+| `<HLQ>.EMUNAH.ARQ.EXTRATO.GDG` | GDG | `EBJEXTR` | 30 dias | Ficheiros de extratos emitidos para clientes. |
+| `<HLQ>.EMUNAH.BKP.AUDIT.GDG` | GDG | `EBJHKAUD` | 90 dias | Arquivo morto de trilhas de auditoria. |
 
-SAIDA.VALDOK e SAIDA.REJEIT separam os lançamentos válidos dos inválidos.
+---
 
-SAIDA.EXTRATO, SAIDA.CONCIL e SAIDA.SALDOS são arquivos de resultado.
+## Áreas de Intermediação e Staging
+
+| Dataset | LRECL | Papel |
+| :--- | :--- | :--- |
+| `<HLQ>.EMUNAH.STAGE.ENTRADA.SEQ` | 120 | Recepção de ficheiros locais via Zowe CLI. |
+| `<HLQ>.EMUNAH.SEED.CLIENTES.SEQ` | 80 | Massa bruta para carga inicial (Bootstrap). |
+
+---
+
+## Observações Arquiteturais
+
+1. **Abandono do `SALDO.KSDS`:** O saldo oficial consolidado é agora versionado exclusivamente em `ARQ.SALDO.GDG`. Isso garante que o fechamento (`CLOSED`) tenha um ponto de recuperação imutável.
+2. **Imutabilidade do `LANCTO.ESDS`:** Registros aprovados não podem ser alterados ou deletados, apenas consultados pelo Online ou pelo job de extratos.
+3. **Isolamento de Auditoria:** O `AUDIT.SEQ` ativo é resetado pelo housekeeping (`EBJHKAUD`) somente após a confirmação de arquivamento no respectivo GDG, prevenindo perda de trilha.

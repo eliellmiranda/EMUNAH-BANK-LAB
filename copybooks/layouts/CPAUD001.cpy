@@ -1,59 +1,53 @@
       *===============================================================*
       * COPYBOOK: CPAUD001                                            *
-      * FUNCAO  : LAYOUT DE REGISTRO DE AUDITORIA                     *
-      *                                                               *
-      * O QUE ESTE COPYBOOK FAZ:                                      *
-      * - Define a estrutura padrao de um registro de auditoria       *
-      * - Permite gravar informacoes de rastreabilidade               *
-      * - Organiza evento, programa, data, hora, chave e mensagem     *
-      *                                                               *
-      * PARA QUE ELE SERVE:                                           *
-      * - Padronizar logs batch no laboratorio                        *
-      * - Facilitar analise de erros, rejeicoes e eventos             *
-      * - Apoiar conciliacao, carga, validacao e postagem             *
+      * FUNCAO  : LAYOUT DE REGISTRO DE TRILHA DE AUDITORIA BATCH     *
+      * REGISTRO: 120 BYTES (Alinhado com FDs dos programas)          *
+      * *
+      * USADO EM: EBPOST01, EBVALI01, EBCLLOAD, EBEXTR01, EBSNAP01    *
+      * DATASET : Z77948.EMUNAH.ARQ.AUDIT.SEQ                         *
+      * DDNAME  : AUDIT                                               *
+      * *
+      * FINALIDADE:                                                   *
+      * - Padronizar a trilha de auditoria de todo o ciclo batch      *
+      * - Registrar eventos relevantes para rastreabilidade           *
+      * - Permitir acesso individualizado a data e hora do evento     *
+      * - Manter compatibilidade com limite fisico de 120 bytes       *
       *===============================================================*
 
       *---------------------------------------------------------------*
-      * Tipo do evento registrado                                     *
-      * Exemplos: INFO, ERRO, REJT, OK, WARN                          *
+      * Tipo do evento registrado na trilha de auditoria              *
       *---------------------------------------------------------------*
-           05 AU-TIPO-EVENTO          PIC X(04).
+           05 AU-TIPO-EVENTO           PIC X(04).
 
       *---------------------------------------------------------------*
-      * Nome curto do programa que gerou a auditoria                  *
-      * Ex.: EBCLLOAD, EBPOST01, EBVALI01                             *
+      * Nome do programa que gerou o registro                         *
       *---------------------------------------------------------------*
-           05 AU-PROGRAMA             PIC X(08).
+           05 AU-PROGRAMA              PIC X(08).
 
       *---------------------------------------------------------------*
-      * Data do evento no formato AAAAMMDD                            *
+      * Timestamp unificado composto por Data e Hora                  *
+      * Permite mover o bloco completo ou campos individuais          *
       *---------------------------------------------------------------*
-           05 AU-DATA-EVENTO          PIC 9(08).
+           05 AU-TIMESTAMP.
+              10 AU-DATA-EVENTO          PIC 9(08).
+              10 AU-HORA-EVENTO          PIC 9(06).
 
       *---------------------------------------------------------------*
-      * Hora do evento no formato HHMMSSTH                            *
-      * Pode ser preenchida com ACCEPT FROM TIME                      *
+      * Codigo resumido do evento auditado                            *
       *---------------------------------------------------------------*
-           05 AU-HORA-EVENTO          PIC 9(08).
+           05 AU-COD-EVENTO            PIC X(10).
 
       *---------------------------------------------------------------*
-      * Codigo resumido do evento                                     *
-      * Ex.: CLIOK001, CNTERR01, MOVREJ01                             *
+      * Chave principal relacionada ao evento (Ex: Ag+Conta)          *
       *---------------------------------------------------------------*
-           05 AU-COD-EVENTO           PIC X(10).
+           05 AU-CHAVE-REF             PIC X(20).
 
       *---------------------------------------------------------------*
-      * Chave principal relacionada ao evento                         *
-      * Pode guardar id do cliente, chave da conta ou job correlato   *
+      * Mensagem descritiva (Tamanho ajustado para total de 120 bytes)*
       *---------------------------------------------------------------*
-           05 AU-CHAVE-REF            PIC X(20).
+           05 AU-MENSAGEM              PIC X(54).
 
       *---------------------------------------------------------------*
-      * Mensagem descritiva do evento                                 *
+      * Complemento livre para contexto adicional (RC, SQLCODE, etc)  *
       *---------------------------------------------------------------*
-           05 AU-MENSAGEM             PIC X(60).
-
-      *---------------------------------------------------------------*
-      * Complemento livre para contexto adicional                     *
-      *---------------------------------------------------------------*
-           05 AU-COMPLEMENTO          PIC X(10).
+           05 AU-COMPLEMENTO           PIC X(10).
