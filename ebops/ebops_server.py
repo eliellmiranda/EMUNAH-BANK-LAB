@@ -10,6 +10,8 @@ Mudancas v5:
 import os
 import re
 import json
+import difflib
+import tempfile
 import shutil
 import sys
 import subprocess
@@ -32,14 +34,16 @@ ARQUIVO_LOCAL_TEMP = HERE / "temp_injecao.txt"
 BASE_DIR = HERE.parent
 SCRIPT_PYTHON = BASE_DIR / "automation" / "geracao" / "gerar_lancamentos.py"
 DATA_ENTRADA_DIR = BASE_DIR / "data" / "entrada"
-HLQ_ENTRADA = "ELIEL.EMUNAH.STAGE.ENTRADA.SEQ"
 BANCO_DB = DATA_DIR / "banco.db"
 ARQUIVOS_GERADOS_DIR = BASE_DIR / "data" / "arquivos_gerados"
 
 # --- Config mainframe ----------------------------------------
-HLQ_JCL = "ELIEL.EMUNAH.DEV.JCL"
-HLQ_COBOL = "ELIEL.EMUNAH.DEV.COBOL"
-HLQ_COPY = "ELIEL.EMUNAH.DEV.COPY"
+# Mesma variavel usada pelo ebops.py e pelo ebops-cli.py.
+HLQ = os.environ.get("EBOPS_HLQ", "ELIEL.EMUNAH").strip().upper()
+HLQ_JCL = f"{HLQ}.DEV.JCL"
+HLQ_COBOL = f"{HLQ}.DEV.COBOL"
+HLQ_COPY = f"{HLQ}.DEV.COPY"
+HLQ_ENTRADA = f"{HLQ}.STAGE.ENTRADA.SEQ"
 
 ALLOWED = {
     "COBOL": {"EBCTL01","EBVALI01","EBPOST01","EBACCR01","EBSNAP01",
@@ -239,6 +243,7 @@ def api_info():
         "tickets_total": len(tk),
         "tickets_por_status": counts,
         "zowe_path": ZOWE or "(nao encontrado)",
+        "hlq": HLQ,
     })
 
 
@@ -305,7 +310,7 @@ def _processar_injecao(inj_id, reverter):
     snap = snap_dir / f"{inj['TipoDataset']}_{inj['Membro']}_id{inj_id}_{acao}_{ts_snap}.txt"
     snap.write_text(novo, encoding="utf-8")
 
-    rc, out = run_zowe(["zos-files", "", "file-to-data-set",
+    rc, out = run_zowe(["zos-files", "upload", "file-to-data-set",
                         str(ARQUIVO_LOCAL_TEMP), dsn])
     try: ARQUIVO_LOCAL_TEMP.unlink()
     except Exception: pass
@@ -358,6 +363,44 @@ def api_aplicar(inj_id):
 def api_reverter(inj_id):
     data, status = _processar_injecao(inj_id, reverter=True)
     return jsonify(data), status
+
+
+# --- Espiar (diff da injecao ativa) --------------------------
+@app.route('/api/spy', methods=['POST'])
+def api_spy():
+    """Baixa o membro atual do mainframe e mostra o diff do defeito.
+    Somente leitura; usa pasta temporaria fora do repositorio."""
+    body = request.get_json(force=True, silent=True) or {}
+    try:
+        inj_id = int(body.get("id"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "erro": "Informe o 'id' da injecao"}), 400
+
+    if not any(int(a["Id"]) == inj_id for a in load_estado()["injecoes_ativas"]):
+        return jsonify({"ok": False, "erro": "Injecao nao esta ativa"}), 404
+    inj = next((x for x in load_injecoes() if int(x["Id"]) == inj_id), None)
+    if not inj:
+        return jsonify({"ok": False, "erro": f"Injecao #{inj_id} nao encontrada"}), 404
+    if not membro_permitido(inj["TipoDataset"], inj["Membro"]):
+        return jsonify({"ok": False, "erro": "Membro nao esta na allowlist"}), 403
+
+    dsn = f"{get_hlq(inj['TipoDataset'])}({inj['Membro']})"
+    with tempfile.TemporaryDirectory(prefix="ebops_spy_") as d:
+        tmp = Path(d) / "membro.txt"
+        rc, out = run_zowe(["zos-files", "download", "data-set", dsn,
+                            "-f", str(tmp)])
+        if rc != 0 or not tmp.exists():
+            return jsonify({"ok": False, "erro": "Falha no download Zowe",
+                            "log": out}), 502
+        atual = tmp.read_text(encoding="utf-8", errors="replace")
+
+    presente = inj["Injetado"] in atual
+    original = atual.replace(inj["Injetado"], inj["Original"]) if presente else atual
+    diff = "\n".join(difflib.unified_diff(
+        original.splitlines(), atual.splitlines(),
+        fromfile=f"{dsn} original", tofile=f"{dsn} com defeito", lineterm=""))
+    return jsonify({"ok": True, "id": inj_id, "dsn": dsn,
+                    "defeito_presente": presente, "diff": diff})
 
 
 # --- Tickets ---------------------------------------------
@@ -438,7 +481,7 @@ def api_backup_stream():
     base.mkdir(parents=True, exist_ok=True)
     return sse_response(stream_zowe([
         "zos-files", "download", "data-sets-matching",
-        "ELIEL.EMUNAH.**",
+        f"{HLQ}.**",
         "--directory", str(base),
         "--fail-fast", "false",
     ]))
@@ -1146,6 +1189,7 @@ if __name__ == '__main__':
     print(f"  Injecoes: {INJECOES_FILE}")
     print(f"  Estado:   {ESTADO_FILE}")
     print(f"  Tickets:  {TICKETS_FILE}")
+    print(f"  HLQ:      {HLQ}")
     print(f"  Zowe:     {ZOWE or '(NAO ENCONTRADO no PATH)'}")
     print(f"  Acesse:   http://localhost:5000\n")
     if not ZOWE:

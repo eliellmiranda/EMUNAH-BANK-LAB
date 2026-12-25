@@ -21,7 +21,7 @@ Uso:
     python ebops.py exportar            # Exporta tickets para JSON
 """
 
-import os, sys, json, random, subprocess, re
+import os, sys, json, random, subprocess, re, shutil, difflib
 from datetime import datetime
 
 # ═════════════════════════════════════════════════════════════
@@ -291,8 +291,8 @@ def _expected_path(proj, filename):
 HLQ = os.environ.get("EBOPS_HLQ", "ELIEL.EMUNAH")
 
 DS_MAP = {
-    "EBVALI01.cbl": f"{HLQ}.DEV.SOURCE(EBVALI01)",
-    "EBPOST01.cbl": f"{HLQ}.DEV.SOURCE(EBPOST01)",
+    "EBVALI01.cbl": f"{HLQ}.DEV.COBOL(EBVALI01)",
+    "EBPOST01.cbl": f"{HLQ}.DEV.COBOL(EBPOST01)",
     "EBJVALD.jcl":  f"{HLQ}.DEV.JCL(EBJVALD)",
     "EBJPOST.jcl":  f"{HLQ}.DEV.JCL(EBJPOST)",
     "EBJSNAP.jcl":  f"{HLQ}.DEV.JCL(EBJSNAP)",
@@ -300,8 +300,8 @@ DS_MAP = {
     "EBJCONC.jcl":  f"{HLQ}.DEV.JCL(EBJCONC)",
     "EBJCLLD.jcl":  f"{HLQ}.DEV.JCL(EBJCLLD)",
     "EBJALL.jcl":   f"{HLQ}.DEV.JCL(EBJALL)",
-    "CPLCT001.cpy": f"{HLQ}.DEV.COPYLIB(CPLCT001)",
-    "CPCNT001.cpy": f"{HLQ}.DEV.COPYLIB(CPCNT001)",
+    "CPLCT001.cpy": f"{HLQ}.DEV.COPY(CPLCT001)",
+    "CPCNT001.cpy": f"{HLQ}.DEV.COPY(CPCNT001)",
     "lancamentos_d0.txt": f"{HLQ}.STAGE.ENTRADA.SEQ",
     "contas.txt":         f"{HLQ}.SEED.CONTAS.SEQ",
 }
@@ -311,50 +311,48 @@ def _ds_member_for(filename: str) -> str:
     ext = os.path.splitext(filename)[1].lower()
     base = os.path.splitext(os.path.basename(filename))[0].upper()
     if ext == ".jcl": return f"{HLQ}.DEV.JCL({base})"
-    if ext == ".cbl": return f"{HLQ}.DEV.SOURCE({base})"
-    if ext == ".cpy": return f"{HLQ}.DEV.COPYLIB({base})"
+    if ext == ".cbl": return f"{HLQ}.DEV.COBOL({base})"
+    if ext == ".cpy": return f"{HLQ}.DEV.COPY({base})"
     return f"{HLQ}.DEV.MISC({base})"
 
 # ═════════════════════════════════════════════════════════════
 # HELPERS ZOWE
 # ═════════════════════════════════════════════════════════════
-def _zowe_check():
-    try:
-        r = subprocess.run(["zowe","--version"], capture_output=True, text=True, timeout=10)
-        return r.returncode == 0
-    except: return False
+def _zowe_exe():
+    """Caminho do Zowe CLI. No Windows ele e um .cmd, que o subprocess
+    nao encontra so pelo nome 'zowe'."""
+    for name in ("zowe", "zowe.cmd", "zowe.bat", "zowe.exe"):
+        p = shutil.which(name)
+        if p: return p
+    return None
 
-def _zowe_upload_text(content, dataset_member):
+def _zowe_run(args, timeout, content=None):
+    exe = _zowe_exe()
+    if not exe: return False, "Zowe CLI não encontrado no PATH."
     try:
-        r = subprocess.run(
-            ["zowe","files","upload","stdin-to-data-set", dataset_member],
-            input=content, text=True, capture_output=True, timeout=120
-        )
-        return r.returncode == 0, (r.stderr or r.stdout).strip()
+        r = subprocess.run([exe] + args, input=content, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout)
+        return r.returncode == 0, (r.stderr or r.stdout or "").strip()
     except Exception as e:
         return False, str(e)
+
+def _zowe_check():
+    return _zowe_run(["--version"], 30)[0]
+
+def _zowe_upload_text(content, dataset_member):
+    return _zowe_run(["files","upload","stdin-to-data-set", dataset_member], 120, content)
 
 def _zowe_download(dataset_member, local_path):
     os.makedirs(os.path.dirname(local_path), exist_ok=True)
-    try:
-        r = subprocess.run(
-            ["zowe","files","download","data-set", dataset_member,
-             "-f", local_path, "--binary","false"],
-            capture_output=True, text=True, timeout=120
-        )
-        return r.returncode == 0, (r.stderr or r.stdout).strip()
-    except Exception as e:
-        return False, str(e)
+    # Remove copia antiga: um download que falhe nao pode reaproveita-la.
+    if os.path.isfile(local_path): os.remove(local_path)
+    ok, msg = _zowe_run(["files","download","data-set", dataset_member,
+                         "-f", local_path, "--binary","false"], 120)
+    return ok and os.path.isfile(local_path), msg
 
 def _zowe_delete_member(dataset_member):
-    try:
-        r = subprocess.run(
-            ["zowe","files","delete","data-set", dataset_member,"-f"],
-            capture_output=True, text=True, timeout=60
-        )
-        return r.returncode == 0, (r.stderr or r.stdout).strip()
-    except Exception as e:
-        return False, str(e)
+    return _zowe_run(["files","delete","data-set", dataset_member,"-f"], 60)
 
 def _snapshot_dir(proj, inj_id):
     p = os.path.join(_root(proj), SNAPSHOT_REL, inj_id)
@@ -773,6 +771,11 @@ def do_inject(proj, inj_id, state, confirm=True):
     except Exception as e:
         print(f"  {C.RD}Erro na mutação: {e}{C.R}"); return False
 
+    # Se o trecho procurado mudou no fonte, a mutação não altera nada.
+    if all(c is not None and c == _read_local(proj, f) for f, c in mutated.items()):
+        print(f"  {C.RD}{inj_id} não altera o fonte atual (trecho não encontrado). Nada foi enviado.{C.R}")
+        return False
+
     print(f"\n  {C.YL}{C.B}Injeção: {inj_id}{C.R} — {inj['t']}")
     print(f"  {inj['desc']}")
     print(f"  {C.D}Alvos remotos:{C.R}")
@@ -799,6 +802,10 @@ def do_inject(proj, inj_id, state, confirm=True):
             snapshot_meta.append((filename, ds, None))
             head = msg.splitlines()[0] if msg else 'inexistente'
             print(f"    {C.YL}!{C.R} {ds} (sem backup — {head})")
+
+    if any(snap is None for _f, _d, snap in snapshot_meta):
+        print(f"\n  {C.RD}Injeção cancelada: sem backup não há como reverter. Nada foi alterado.{C.R}")
+        return False
 
     print(f"\n  {C.B}2/2 Aplicação no remoto:{C.R}")
     aplicados = []
@@ -857,6 +864,7 @@ def do_revert(proj, state, inj_id=None):
         return
 
     repo_root = _root(proj)
+    falhas = set()
     for a in target:
         snap_dir = os.path.join(repo_root, a.get("snapshot_dir", os.path.join(SNAPSHOT_REL, a["id"])))
         for op in a.get("operacoes", []):
@@ -865,18 +873,20 @@ def do_revert(proj, state, inj_id=None):
             if os.path.isfile(snap):
                 ok, _ = _zowe_upload_text(_rf(snap), ds)
                 print(f"    {C.GR if ok else C.RD}{'✓' if ok else '✗'}{C.R} restore {ds}")
+                if not ok: falhas.add(a["id"])
             else:
-                if action == "UPLOAD":
-                    _zowe_delete_member(ds)
-                    print(f"    {C.YL}!{C.R} {ds} (não existia antes — deletado)")
-                else:
-                    print(f"    {C.YL}!{C.R} {ds} (sem snapshot, ação era DELETE)")
+                falhas.add(a["id"])
+                print(f"    {C.RD}✗{C.R} {ds} (sem snapshot, ação era {action} — restaure manualmente)")
 
+    target = [a for a in target if a["id"] not in falhas]
     ids = {a["id"] for a in target}
     state["injections_active"] = [a for a in active if a["id"] not in ids]
     state["history"].extend(target)
     save_state(proj, state)
-    print(f"\n  {C.BGr}{C.WH}{C.B} REVERTIDO {C.R}\n")
+    if falhas:
+        print(f"\n  {C.RD}Continuam ativas (falha ao restaurar): {', '.join(sorted(falhas))}{C.R}\n")
+    else:
+        print(f"\n  {C.BGr}{C.WH}{C.B} REVERTIDO {C.R}\n")
 
 def do_spy(proj, state, inj_id=None):
     active = state["injections_active"]
@@ -904,8 +914,11 @@ def do_spy(proj, state, inj_id=None):
             local = _resolve_file(proj, f)
             if not local:
                 print(f"    {C.YL}local não encontrado.{C.R}"); continue
-            r = subprocess.run(["diff","-u", local, tmp], capture_output=True, text=True)
-            if r.stdout.strip(): print(r.stdout)
+            # rstrip: o mainframe completa a linha com brancos (RECFM=FB)
+            la = [l.rstrip() for l in _rf(local).splitlines()]
+            lb = [l.rstrip() for l in _rf(tmp).splitlines()]
+            d = "\n".join(difflib.unified_diff(la, lb, "local", "mainframe", lineterm=""))
+            if d: print(d)
             else: print(f"    {C.GR}(local e remoto idênticos){C.R}")
 
 def do_submit_all(proj):
@@ -914,8 +927,8 @@ def do_submit_all(proj):
     ds = DS_MAP.get("EBJALL.jcl", f"{HLQ}.DEV.JCL(EBJALL)")
     print(f"\n  {C.B}Submetendo cadeia completa via {ds} ...{C.R}")
     r = subprocess.run(
-        ["zowe","jobs","submit","ds", ds, "--wait-for-output"],
-        capture_output=True, text=True, timeout=1800
+        [_zowe_exe(),"jobs","submit","ds", ds, "--wait-for-output"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800
     )
     print(r.stdout)
     if r.returncode != 0:

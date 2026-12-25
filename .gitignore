@@ -36,3 +36,10 @@ zowe.config.i
 
 # Documentação IBM (copyright IBM — mantida só localmente, não redistribuir)
 docs/ibm/
+
+# EBOPS - arquivos locais (spoiler)
+.ebops/
+ebops/inspecoes/
+ebops/temp_injecao.txt
+cobol/batch/.ebops_config.json
+cobol/batch/ebops_state.json
